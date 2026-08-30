@@ -1,0 +1,175 @@
+"use client";
+
+import React, { useEffect } from "react";
+import { X, Play, Globe, Check } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
+
+const YoutubeIcon = ({ className }: { className?: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    className={className}
+  >
+    <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.517 3.545 12 3.545 12 3.545s-7.517 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.871.508 9.388.508 9.388.508s7.517 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+  </svg>
+);
+
+interface YoutubeModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  recipeTitle: string;
+}
+
+const LANGUAGES = [
+  { code: "English", label: "English", native: "English" },
+  { code: "Hindi", label: "Hindi", native: "हिन्दी" },
+  { code: "Telugu", label: "Telugu", native: "తెలుగు" },
+  { code: "Tamil", label: "Tamil", native: "தமிழ்" },
+  { code: "Kannada", label: "Kannada", native: "ಕನ್ನಡ" },
+  { code: "Malayalam", label: "Malayalam", native: "മലയാളം" },
+  { code: "Bengali", label: "Bengali", native: "বাংলা" },
+  { code: "Marathi", label: "Marathi", native: "मराठी" },
+  { code: "Gujarati", label: "Gujarati", native: "ગુજરાતી" },
+  { code: "Punjabi", label: "Punjabi", native: "ਪੰਜਾਬੀ" }
+];
+
+export default function YoutubeModal({ isOpen, onClose, recipeTitle }: YoutubeModalProps) {
+  const [preferredLanguage, setPreferredLanguage] = useLocalStorage<string>("recipe-bot-language", "");
+
+  const handleLanguageSelect = (language: string) => {
+    setPreferredLanguage(language);
+    launchYoutubeSearch(language);
+  };
+
+  const launchYoutubeSearch = (language: string) => {
+    const query = `${recipeTitle} ${language} recipe`.trim();
+    const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  // Close on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    if (isOpen) {
+      window.addEventListener("keydown", handleKeyDown);
+    }
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Overlay */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+          />
+
+          {/* Modal Content */}
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0, y: 20 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            exit={{ scale: 0.95, opacity: 0, y: 20 }}
+            transition={{ type: "spring", duration: 0.4 }}
+            className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-neutral-900 border border-neutral-100 dark:border-neutral-800"
+          >
+            {/* Header Red Gradient Accent */}
+            <div className="h-2 bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500" />
+
+            <div className="p-6">
+              {/* Close Button */}
+              <button
+                onClick={onClose}
+                className="absolute top-4 right-4 rounded-full p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 transition-colors"
+                aria-label="Close modal"
+              >
+                <X className="h-5 w-5" />
+              </button>
+
+              {/* Title */}
+              <div className="flex items-center space-x-3 mb-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-50 dark:bg-rose-950/30 text-rose-500">
+                  <YoutubeIcon className="h-6 w-6" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-neutral-800 dark:text-neutral-100">
+                    Watch Video Guide
+                  </h3>
+                  <p className="text-sm text-neutral-500 dark:text-neutral-400">
+                    Choose your preferred language for {recipeTitle}
+                  </p>
+                </div>
+              </div>
+
+              {/* Quick Launch If Language Already Preferred */}
+              {preferredLanguage && (
+                <div className="mb-6 rounded-xl bg-orange-50/50 dark:bg-orange-950/20 border border-orange-100 dark:border-orange-950/50 p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      <Globe className="h-4 w-4 text-orange-500" />
+                      <span className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+                        Saved Preference: <span className="font-bold text-orange-600 dark:text-orange-400">{preferredLanguage}</span>
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => launchYoutubeSearch(preferredLanguage)}
+                      className="flex items-center space-x-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors shadow-sm"
+                    >
+                      <Play className="h-3 w-3 fill-white" />
+                      <span>Launch Guide</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Language Selection Grid */}
+              <div className="grid grid-cols-2 gap-3 mb-6">
+                {LANGUAGES.map((lang) => {
+                  const isSelected = preferredLanguage === lang.code;
+                  return (
+                    <button
+                      key={lang.code}
+                      onClick={() => handleLanguageSelect(lang.code)}
+                      className={`flex flex-col items-start justify-between p-3.5 rounded-xl border text-left transition-all group ${
+                        isSelected
+                          ? "border-rose-500 bg-rose-50/30 dark:bg-rose-950/10 ring-2 ring-rose-500/20"
+                          : "border-neutral-200 hover:border-rose-200 dark:border-neutral-800 dark:hover:border-rose-950 bg-neutral-50/50 hover:bg-neutral-50 dark:bg-neutral-900/50 dark:hover:bg-neutral-900"
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between">
+                        <span className="text-sm font-bold text-neutral-800 dark:text-neutral-200 group-hover:text-rose-500 transition-colors">
+                          {lang.label}
+                        </span>
+                        {isSelected && (
+                          <div className="flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-white">
+                            <Check className="h-2.5 w-2.5 stroke-[3]" />
+                          </div>
+                        )}
+                      </div>
+                      <span className="text-xs text-neutral-400 dark:text-neutral-500 mt-1">
+                        {lang.native}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Note / Action footer */}
+              <div className="flex items-center space-x-2 text-xs text-neutral-400 dark:text-neutral-500 justify-center border-t border-neutral-100 dark:border-neutral-800 pt-4">
+                <YoutubeIcon className="h-4 w-4 text-rose-500" />
+                <span>Opens standard YouTube search query in a new window</span>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}
