@@ -10,7 +10,10 @@ import { getLocalizedRecipeTitle } from "@/lib/localizeRecipe";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import RecipeImage from "@/components/RecipeImage";
 
-const DEFAULT_LOCATION = { city: "Hyderabad", locality: "Hitech City" };
+interface UserLocation {
+  city: string;
+  locality: string;
+}
 
 interface VariantGridProps {
   variants: Recipe[];
@@ -39,12 +42,12 @@ const VARIANT_HIGHLIGHTS: Record<string, string> = {
 };
 
 export default function VariantGrid({ variants, title = "Explore Variants", currentRecipeId, regionId }: VariantGridProps) {
-  const [userLocation] = useLocalStorage("recipe_user_location", DEFAULT_LOCATION);
+  const [userLocation] = useLocalStorage<UserLocation | null>("recipe_user_location", null);
   const resolvedRegionId =
     regionId ??
     getRegionalProfile(
-      userLocation?.city || DEFAULT_LOCATION.city,
-      userLocation?.locality || DEFAULT_LOCATION.locality
+      userLocation?.city || "",
+      userLocation?.locality || ""
     ).id;
 
   // Filter out current recipe if desired, but we can also display it with an "Active" badge

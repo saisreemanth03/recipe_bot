@@ -11,23 +11,18 @@ interface UserLocation {
   locality: string;
 }
 
-const DEFAULT_LOCATION: UserLocation = {
-  city: "Hyderabad",
-  locality: "Hitech City",
-};
-
 interface LocalizedRecipeTitleProps {
   recipe: Recipe;
   regionId?: string;
 }
 
 export default function LocalizedRecipeTitle({ recipe, regionId }: LocalizedRecipeTitleProps) {
-  const [userLocation] = useLocalStorage<UserLocation>("recipe_user_location", DEFAULT_LOCATION);
+  const [userLocation] = useLocalStorage<UserLocation | null>("recipe_user_location", null);
   const resolvedRegionId =
     regionId ??
     getRegionalProfile(
-      userLocation?.city || DEFAULT_LOCATION.city,
-      userLocation?.locality || DEFAULT_LOCATION.locality
+      userLocation?.city || "",
+      userLocation?.locality || ""
     ).id;
 
   return <>{getLocalizedRecipeTitle(recipe, resolvedRegionId)}</>;

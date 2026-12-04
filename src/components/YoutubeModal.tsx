@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { X, Play, Globe, Check, ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { X, Play, Globe, Check, ExternalLink, Lock } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useAuth } from "@/hooks/useAuth";
 
 const YoutubeIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
@@ -39,6 +41,7 @@ export default function YoutubeModal({
   videoQuery,
   youtubeVideoIds,
 }: YoutubeModalProps) {
+  const { isAuthenticated } = useAuth();
   const [preferredLanguage, setPreferredLanguage] = useLocalStorage<string>(
     "recipe-bot-language",
     ""
@@ -50,12 +53,14 @@ export default function YoutubeModal({
     : undefined;
 
   const launchYoutubeSearch = (language: string) => {
+    if (!isAuthenticated) return;
     const query = `${searchBase} ${language} recipe`.trim();
     const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const handleLanguageSelect = (language: string) => {
+    if (!isAuthenticated) return;
     setPreferredLanguage(language);
     if (!youtubeVideoIds?.[language]) {
       launchYoutubeSearch(language);
@@ -129,6 +134,38 @@ export default function YoutubeModal({
                 </div>
               </div>
 
+              {!isAuthenticated ? (
+                <div className="rounded-2xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/60 dark:bg-rose-950/20 p-5 text-center space-y-4">
+                  <div className="w-11 h-11 mx-auto rounded-2xl bg-white dark:bg-neutral-800 text-rose-500 flex items-center justify-center shadow-xs">
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="text-base font-bold text-neutral-900 dark:text-neutral-100">
+                      Sign In Required for YouTube Guides
+                    </h4>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Recipes stay 100% open to browse—log in or sign up free to watch YouTube cooking videos.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-2.5">
+                    <Link
+                      href="/login"
+                      onClick={onClose}
+                      className="px-4 py-2 rounded-xl text-xs font-bold border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100 hover:border-rose-400 transition"
+                    >
+                      Log In
+                    </Link>
+                    <Link
+                      href="/signup"
+                      onClick={onClose}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-xs hover:opacity-95 transition"
+                    >
+                      Sign Up Free
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <>
               {embeddedVideoId && (
                 <div className="mb-5 space-y-2">
                   <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-neutral-200 dark:border-neutral-800">
@@ -217,6 +254,8 @@ export default function YoutubeModal({
                     : "Opens standard YouTube search query in a new window"}
                 </span>
               </div>
+                </>
+              )}
             </div>
           </motion.div>
         </div>

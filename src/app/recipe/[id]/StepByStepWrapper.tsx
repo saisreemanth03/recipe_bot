@@ -6,7 +6,9 @@ import { Recipe } from "@/data/recipes";
 import StepTimer from "@/components/StepTimer";
 import YoutubeModal from "@/components/YoutubeModal";
 import CookModeModal from "@/components/CookModeModal";
+import AuthModal from "@/components/AuthModal";
 import { useSessionStorage } from "@/hooks/useLocalStorage";
+import { useAuth } from "@/hooks/useAuth";
 
 interface StepByStepWrapperProps {
   recipe: Recipe;
@@ -17,8 +19,18 @@ export default function StepByStepWrapper({ recipe }: StepByStepWrapperProps) {
     `recipe_steps_${recipe.id}`,
     {}
   );
+  const { isAuthenticated } = useAuth();
   const [isYoutubeModalOpen, setIsYoutubeModalOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isCookModeOpen, setIsCookModeOpen] = useState(false);
+
+  const handleWatchVideoClick = () => {
+    if (isAuthenticated) {
+      setIsYoutubeModalOpen(true);
+    } else {
+      setIsAuthModalOpen(true);
+    }
+  };
 
   const toggleStep = (stepNumber: number) => {
     setCompletedSteps((prev) => ({
@@ -58,7 +70,7 @@ export default function StepByStepWrapper({ recipe }: StepByStepWrapperProps) {
           </button>
           <button
             type="button"
-            onClick={() => setIsYoutubeModalOpen(true)}
+            onClick={handleWatchVideoClick}
             className="flex items-center space-x-1.5 px-3.5 py-2 bg-white hover:bg-neutral-50 active:scale-[0.98] text-rose-600 text-xs font-black rounded-xl transition-all shadow-sm group cursor-pointer"
           >
             <Play className="h-3.5 w-3.5 fill-current text-rose-500 group-hover:scale-105 transition-transform" />
@@ -177,6 +189,14 @@ export default function StepByStepWrapper({ recipe }: StepByStepWrapperProps) {
         recipeTitle={recipe.title}
         videoQuery={recipe.videoQuery}
         youtubeVideoIds={recipe.youtubeVideoIds}
+      />
+
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        initialMode="login"
+        reason={`Sign in or create a free account to watch YouTube video guides for ${recipe.title}.`}
+        onSuccess={() => setIsYoutubeModalOpen(true)}
       />
 
       <CookModeModal

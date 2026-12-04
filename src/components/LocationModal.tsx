@@ -12,8 +12,10 @@ export interface UserLocation {
 interface LocationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  currentLocation: UserLocation;
+  currentLocation: UserLocation | null;
   onSelectLocation: (loc: UserLocation) => void;
+  isFirstVisitPrompt?: boolean;
+  onSkip?: () => void;
 }
 
 const POPULAR_CITIES = [
@@ -53,9 +55,12 @@ export const LocationModal: React.FC<LocationModalProps> = ({
   onClose,
   currentLocation,
   onSelectLocation,
+  isFirstVisitPrompt = false,
+  onSkip,
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [isDetecting, setIsDetecting] = useState(false);
+  const [detectError, setDetectError] = useState("");
 
   useEffect(() => {
     if (!isOpen) return;
@@ -83,6 +88,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
 
   const handleUseCurrentLocation = () => {
     setIsDetecting(true);
+    setDetectError("");
     if ("geolocation" in navigator) {
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
@@ -95,7 +101,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                 locality?: string;
                 principalSubdivision?: string;
               };
-              const city = data.city || data.principalSubdivision || "Hyderabad";
+              const city = data.city || data.principalSubdivision || "India";
               const locality =
                 data.locality ||
                 data.principalSubdivision ||
@@ -106,26 +112,26 @@ export const LocationModal: React.FC<LocationModalProps> = ({
               return;
             }
           } catch {
-            // Fall through to coordinate fallback
+            // Fall through to coordinates fallback
           }
           setIsDetecting(false);
           onSelectLocation({
-            city: "Hyderabad",
+            city: "Your Area",
             locality: `Lat ${pos.coords.latitude.toFixed(2)}, Lon ${pos.coords.longitude.toFixed(2)}`,
           });
           onClose();
         },
         () => {
           setIsDetecting(false);
-          onSelectLocation({ city: "Bengaluru", locality: "Indiranagar" });
-          onClose();
+          setDetectError(
+            "Location access was denied or unavailable. Pick a city below or browse openly."
+          );
         },
         { timeout: 6000 }
       );
     } else {
       setIsDetecting(false);
-      onSelectLocation({ city: "Bengaluru", locality: "Indiranagar" });
-      onClose();
+      setDetectError("Browser geolocation is unavailable. Pick a city below or browse openly.");
     }
   };
 
@@ -169,10 +175,10 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                 </div>
                 <div>
                   <h3 id="location-modal-title" className="text-xl font-bold text-slate-900 dark:text-neutral-100">
-                    Choose Your Location
+                    {isFirstVisitPrompt ? "Where Are You Cooking From?" : "Choose Your Location"}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-neutral-400 font-medium">
-                    Tailors quick grocery routing and trending regional dishes
+                    Auto-detect or choose your city for local dish names—or skip to browse all of India freely
                   </p>
                 </div>
               </div>
@@ -229,6 +235,12 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                   Detect &rarr;
                 </span>
               </button>
+
+              {detectError && (
+                <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-xl px-3.5 py-2">
+                  {detectError}
+                </p>
+              )}
             </div>
 
             <div className="p-6 pt-2 overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-neutral-800">
@@ -239,9 +251,11 @@ export const LocationModal: React.FC<LocationModalProps> = ({
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {filteredLocations.map((item, idx) => {
-                    const isSelected =
-                      currentLocation.city.toLowerCase() === item.city.toLowerCase() &&
-                      currentLocation.locality.toLowerCase().includes(item.locality.toLowerCase());
+                    const isSelected = Boolean(
+                      currentLocation &&
+                        currentLocation.city.toLowerCase() === item.city.toLowerCase() &&
+                        currentLocation.locality.toLowerCase().includes(item.locality.toLowerCase())
+                    );
 
                     return (
                       <button
@@ -279,20 +293,26 @@ export const LocationModal: React.FC<LocationModalProps> = ({
               </div>
             </div>
 
-            <div className="p-4 bg-slate-50 dark:bg-neutral-900/80 border-t border-slate-100 dark:border-neutral-800 flex items-center justify-between text-xs text-slate-500 dark:text-neutral-400">
+            <div className="p-4 bg-slate-50 dark:bg-neutral-900/80 border-t border-slate-100 dark:border-neutral-800 flex items-center justify-between text-xs text-slate-500 dark:text-neutral-400 gap-2 flex-wrap">
               <span className="flex items-center gap-1.5">
                 <Compass className="w-3.5 h-3.5 text-slate-400" />
-                Current:{" "}
-                <strong className="text-slate-800 dark:text-neutral-200">
-                  {currentLocation.locality}, {currentLocation.city}
-                </strong>
+                {currentLocation ? (
+                  <>
+                    Current:{" "}
+                    <strong className="text-slate-800 dark:text-neutral-200">
+                      {currentLocation.locality}, {currentLocation.city}
+                    </strong>
+                  </>
+                ) : (
+                  <span>Browsing openly across Pan-India</span>
+                )}
               </span>
               <button
                 type="button"
-                onClick={onClose}
-                className="text-xs font-bold text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white underline"
+                onClick={onSkip ?? onClose}
+                className="text-xs font-bold text-slate-600 dark:text-neutral-300 hover:text-slate-900 dark:hover:text-white underline cursor-pointer"
               >
-                Done
+                {currentLocation ? "Done" : "Skip & Browse Openly"}
               </button>
             </div>
           </motion.div>

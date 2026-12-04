@@ -24,7 +24,9 @@ import RecipeCard from "@/components/RecipeCard";
 import VariantGrid from "@/components/VariantGrid";
 import FridgeModal from "@/components/FridgeModal";
 import { LocationModal, UserLocation } from "@/components/LocationModal";
+import AuthHeaderControl from "@/components/AuthHeaderControl";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useIsClient } from "@/hooks/useAuth";
 import { getRegionalProfile } from "@/data/regionalProfiles";
 
 const CATEGORIES = [
@@ -64,7 +66,6 @@ const STATE_OPTIONS = [
 
 const TIME_OPTIONS = ["All", "<15 mins", "<30 mins", "45+ mins"];
 
-const DEFAULT_LOCATION: UserLocation = { city: "Hyderabad", locality: "Hitech City" };
 const EMPTY_SAVED_IDS: string[] = [];
 const EMPTY_AI_CACHE: Record<string, Recipe> = {};
 
@@ -86,9 +87,14 @@ export default function HomeClient({ initialRecipes }: HomeClientProps) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isFridgeModalOpen, setIsFridgeModalOpen] = useState(false);
 
-  const [userLocation, setUserLocation] = useLocalStorage<UserLocation>(
+  const isClient = useIsClient();
+  const [userLocation, setUserLocation] = useLocalStorage<UserLocation | null>(
     "recipe_user_location",
-    DEFAULT_LOCATION
+    null
+  );
+  const [locationPromptDismissed, setLocationPromptDismissed] = useLocalStorage<boolean>(
+    "recipe_location_prompt_dismissed",
+    false
   );
   const [savedIds] = useLocalStorage<string[]>("recipe_saved_ids", EMPTY_SAVED_IDS);
   const [aiCache, setAiCache] = useLocalStorage<Record<string, Recipe>>(
@@ -96,6 +102,15 @@ export default function HomeClient({ initialRecipes }: HomeClientProps) {
     EMPTY_AI_CACHE
   );
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
+
+  const shouldShowFirstVisitLocationPrompt =
+    isClient && userLocation === null && !locationPromptDismissed;
+  const effectiveLocationModalOpen = isLocationModalOpen || shouldShowFirstVisitLocationPrompt;
+
+  const dismissLocationModal = () => {
+    setIsLocationModalOpen(false);
+    setLocationPromptDismissed(true);
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -107,8 +122,8 @@ export default function HomeClient({ initialRecipes }: HomeClientProps) {
   const regionalProfile = useMemo(
     () =>
       getRegionalProfile(
-        userLocation?.city || "Hyderabad",
-        userLocation?.locality || "Hitech City"
+        userLocation?.city || "",
+        userLocation?.locality || ""
       ),
     [userLocation?.city, userLocation?.locality]
   );
@@ -315,32 +330,38 @@ export default function HomeClient({ initialRecipes }: HomeClientProps) {
               type="button"
               onClick={() => setIsLocationModalOpen(true)}
               className="flex items-center space-x-1.5 border-l border-neutral-200 dark:border-neutral-700 pl-4 py-1 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:text-rose-500 group transition cursor-pointer"
-              title="Click to change your delivery city / locality"
+              title="Click to auto-detect or change your city / locality"
             >
               <MapPin className="h-4 w-4 text-zomato-red group-hover:scale-110 transition shrink-0" />
               <div className="flex flex-col text-left">
-                <span className="truncate max-w-[130px] sm:max-w-[200px] font-bold text-slate-900 dark:text-white group-hover:text-zomato-red transition">
-                  {userLocation.locality}, {userLocation.city}
+                <span className="truncate max-w-[140px] sm:max-w-[210px] font-bold text-slate-900 dark:text-white group-hover:text-zomato-red transition">
+                  {userLocation ? `${userLocation.locality}, ${userLocation.city}` : "Detect / Select City"}
                 </span>
-                <span className="text-[10px] text-slate-400 font-normal">Change location</span>
+                <span className="text-[10px] text-slate-400 font-normal">
+                  {userLocation ? "Change location" : "Auto-detect or choose location"}
+                </span>
               </div>
               <ChevronDown className="h-3.5 w-3.5 text-neutral-400 group-hover:text-zomato-red transition ml-0.5" />
             </button>
           </div>
 
-          <div className="relative w-full sm:max-w-md">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-neutral-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setGeneratedRecipe(null);
-              }}
-              placeholder={regionalProfile.searchPlaceholder}
-              aria-label="Search recipes, ingredients, or cuisines"
-              className="w-full pl-11 pr-4 py-2.5 rounded-2xl bg-neutral-100/80 hover:bg-neutral-100 focus:bg-white border border-transparent focus:border-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-800/80 dark:focus:bg-neutral-900 dark:focus:border-neutral-700 text-sm font-medium transition-all shadow-inner outline-none text-neutral-800 dark:text-neutral-200"
-            />
+          <div className="flex items-center gap-2.5 w-full sm:w-auto sm:flex-1 sm:justify-end">
+            <div className="relative flex-1 sm:max-w-sm">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-neutral-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setGeneratedRecipe(null);
+                }}
+                placeholder={regionalProfile.searchPlaceholder}
+                aria-label="Search recipes, ingredients, or cuisines"
+                className="w-full pl-11 pr-4 py-2.5 rounded-2xl bg-neutral-100/80 hover:bg-neutral-100 focus:bg-white border border-transparent focus:border-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-800/80 dark:focus:bg-neutral-900 dark:focus:border-neutral-700 text-sm font-medium transition-all shadow-inner outline-none text-neutral-800 dark:text-neutral-200"
+              />
+            </div>
+
+            <AuthHeaderControl />
           </div>
         </div>
       </header>
@@ -358,7 +379,7 @@ export default function HomeClient({ initialRecipes }: HomeClientProps) {
             </span>
           </h1>
           <p className="text-sm sm:text-base text-neutral-500 dark:text-neutral-400 max-w-xl mx-auto leading-relaxed">
-            {regionalProfile.subtitle} <strong>{userLocation.city}</strong>!
+            {regionalProfile.subtitle} <strong>{userLocation?.city || "your kitchen"}</strong>!
           </p>
 
           <div className="pt-2 flex flex-wrap items-center justify-center gap-1.5 max-w-3xl mx-auto">
@@ -602,10 +623,16 @@ export default function HomeClient({ initialRecipes }: HomeClientProps) {
             <div className="space-y-4">
               <div>
                 <h3 className="text-xl font-black text-neutral-800 dark:text-neutral-100">
-                  Trending Now in {userLocation.city}
+                  {userLocation ? `Trending Now in ${userLocation.city}` : "Trending Now Across India"}
                 </h3>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
-                  Most cooked dishes around <strong>{userLocation.locality}</strong> this week
+                  {userLocation ? (
+                    <>
+                      Most cooked dishes around <strong>{userLocation.locality}</strong> this week
+                    </>
+                  ) : (
+                    "Most cooked dishes across Indian kitchens this week"
+                  )}
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
@@ -651,10 +678,15 @@ export default function HomeClient({ initialRecipes }: HomeClientProps) {
       </main>
 
       <LocationModal
-        isOpen={isLocationModalOpen}
-        onClose={() => setIsLocationModalOpen(false)}
+        isOpen={effectiveLocationModalOpen}
+        onClose={dismissLocationModal}
         currentLocation={userLocation}
-        onSelectLocation={(loc) => setUserLocation(loc)}
+        isFirstVisitPrompt={shouldShowFirstVisitLocationPrompt}
+        onSkip={dismissLocationModal}
+        onSelectLocation={(loc) => {
+          setUserLocation(loc);
+          setLocationPromptDismissed(true);
+        }}
       />
 
       <FridgeModal

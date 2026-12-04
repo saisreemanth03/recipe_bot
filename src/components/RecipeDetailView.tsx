@@ -7,6 +7,7 @@ import VariantGrid from "@/components/VariantGrid";
 import SaveRecipeButton from "@/components/SaveRecipeButton";
 import LocalizedRecipeTitle from "@/components/LocalizedRecipeTitle";
 import RecipeImage from "@/components/RecipeImage";
+import AuthHeaderControl from "@/components/AuthHeaderControl";
 import StepByStepWrapper from "@/app/recipe/[id]/StepByStepWrapper";
 
 interface RecipeDetailViewProps {
@@ -20,21 +21,24 @@ export default function RecipeDetailView({ recipe, variants }: RecipeDetailViewP
   return (
     <div className="flex-1 bg-[#FCFCFC] dark:bg-neutral-950 pb-20">
       <header className="sticky top-0 z-40 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md border-b border-neutral-100 dark:border-neutral-800 shadow-sm transition-colors">
-        <div className="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="flex items-center space-x-2 text-neutral-600 hover:text-rose-500 dark:text-neutral-300 dark:hover:text-rose-400 font-bold transition-colors group"
+            className="flex items-center space-x-2 text-neutral-600 hover:text-rose-500 dark:text-neutral-300 dark:hover:text-rose-400 font-bold transition-colors group shrink-0"
           >
             <ArrowLeft className="h-5 w-5 group-hover:-translate-x-0.5 transition-transform" />
             <span className="text-sm">Back to Search</span>
           </Link>
 
-          <Link href="/" className="flex items-center space-x-2 text-rose-500">
-            <ChefHat className="h-6 w-6 animate-pulse" />
-            <span className="text-lg font-black tracking-tight bg-gradient-to-r from-rose-500 to-orange-500 bg-clip-text text-transparent">
-              RecipeBot
-            </span>
-          </Link>
+          <div className="flex items-center gap-3 sm:gap-4">
+            <Link href="/" className="hidden sm:flex items-center space-x-2 text-rose-500">
+              <ChefHat className="h-6 w-6 animate-pulse" />
+              <span className="text-lg font-black tracking-tight bg-gradient-to-r from-rose-500 to-orange-500 bg-clip-text text-transparent">
+                RecipeBot
+              </span>
+            </Link>
+            <AuthHeaderControl />
+          </div>
         </div>
       </header>
 

@@ -804,6 +804,51 @@ export function getRegionalProfile(city: string = "", locality: string = ""): Re
     return REGIONAL_PROFILES.hyderabad;
   }
 
+  // Neutral Pan-India showcase when location has not been selected or detected yet
+  if (!query) {
+    return {
+      id: "india",
+      regionName: "India",
+      badge: "Pan-India Recipes, Grocery Cart & Video Guides",
+      headlinePrefix: "Authentic Indian & Global Recipes.",
+      headlineHighlight: "Cooked At Home In Minutes.",
+      subtitle:
+        "Browse every state openly—auto-detect or pick your city anytime to customize dish names for",
+      popularPromptLabel: "Popular Across India:",
+      popularPrompts: [
+        "Hyderabadi Biryani",
+        "Butter Chicken",
+        "Undhiyu",
+        "Odisha Dalma",
+        "Malabar Parotta",
+        "Pav Bhaji",
+        "Dal Baati Churma",
+        "Classic Masala Dosa",
+        "Filter Coffee",
+      ],
+      searchPlaceholder: "Search 136 recipes across all Indian states, ingredients, or cuisines...",
+      signatureCarouselTitle: "Pan-India Heritage Signature Classics",
+      signatureCarouselSubtitle:
+        "Iconic regional dishes from Gujarat, Odisha, Kerala, Punjab, Rajasthan, and South India",
+      signatureRecipeIds: [
+        "hyderabadi-dum-biryani",
+        "butter-chicken",
+        "gujarati-undhiyu",
+        "odisha-dalma",
+        "kerala-malabar-parotta-egg-roast",
+        "rajasthani-dal-baati-churma",
+      ],
+      trendingRecipeIds: [
+        "hyderabadi-dum-biryani",
+        "mumbai-pav-bhaji",
+        "butter-chicken",
+        "classic-masala-dosa",
+        "gujarati-khaman-dhokla",
+        "delhi-gajar-halwa",
+      ],
+    };
+  }
+
   // Generic fallback if none matched: dynamic profile for that custom city!
   const capitalizedCity = city ? city.charAt(0).toUpperCase() + city.slice(1) : "Your City";
   return {
