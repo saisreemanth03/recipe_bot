@@ -14,6 +14,8 @@
   --background: #FCFCFC;
   --foreground: #1C1C1C;
   --card-bg: #FFFFFF;
+  --scrollbar-thumb: #E5E7EB;
+  --scrollbar-thumb-hover: #D1D5DB;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -21,6 +23,8 @@
     --background: #0A0A0A;
     --foreground: #F5F5F5;
     --card-bg: #121212;
+    --scrollbar-thumb: #374151;
+    --scrollbar-thumb-hover: #4B5563;
   }
 }
 
@@ -42,16 +46,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #E5E7EB;
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 
-.dark ::-webkit-scrollbar-thumb {
-  background: #374151;
-}
-
 ::-webkit-scrollbar-thumb:hover {
-  background: #D1D5DB;
+  background: var(--scrollbar-thumb-hover);
 }
 
 /* Custom animations for premium micro-interactions */

@@ -13,6 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: "RecipeBot - Smart Grocery Cart & Video Guides",
   description: "Explore gourmet recipes, scale ingredients, shop missing items on Blinkit, Zepto, or Instamart, and watch step-by-step video cooking guides.",
 };

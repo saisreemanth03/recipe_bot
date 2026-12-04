@@ -1,41 +1,91 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
-export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((val: T) => T)) => void] {
-  // State to store our value
-  // Pass initial state function to useState so logic is only executed once
-  const [storedValue, setStoredValue] = useState<T>(initialValue);
+const STORAGE_EVENT = "recipebot-storage-change";
 
-  // Hook to retrieve value from localStorage on mount
-  useEffect(() => {
-    try {
-      if (typeof window !== "undefined") {
-        const item = window.localStorage.getItem(key);
-        if (item) {
-          setStoredValue(JSON.parse(item));
-        }
+function createStorageHook(getStorage: () => Storage | null) {
+  return function useBrowserStorage<T>(
+    key: string,
+    initialValue: T
+  ): [T, (value: T | ((val: T) => T)) => void] {
+    const initialValueRef = useRef(initialValue);
+    useEffect(() => {
+      initialValueRef.current = initialValue;
+    }, [initialValue]);
+
+    const subscribe = useCallback(
+      (onStoreChange: () => void) => {
+        if (typeof window === "undefined") return () => {};
+        const handleStorage = (e: Event) => {
+          if (e instanceof StorageEvent && e.key !== null && e.key !== key) return;
+          if (e instanceof CustomEvent && e.detail?.key !== key) return;
+          onStoreChange();
+        };
+        window.addEventListener("storage", handleStorage);
+        window.addEventListener(STORAGE_EVENT, handleStorage);
+        return () => {
+          window.removeEventListener("storage", handleStorage);
+          window.removeEventListener(STORAGE_EVENT, handleStorage);
+        };
+      },
+      [key]
+    );
+
+    const getSnapshot = useCallback((): string | null => {
+      try {
+        const storage = getStorage();
+        return storage ? storage.getItem(key) : null;
+      } catch {
+        return null;
       }
-    } catch (error) {
-      console.warn(`Error reading localStorage key "${key}":`, error);
-    }
-  }, [key]);
+    }, [key]);
 
-  // Return a wrapped version of useState's setter function that persists the new value to localStorage.
-  const setValue = useCallback((value: T | ((val: T) => T)) => {
-    try {
-      // Allow value to be a function so we have same API as useState
-      setStoredValue((valueToStore) => {
-        const newValue = value instanceof Function ? value(valueToStore) : value;
-        if (typeof window !== "undefined") {
-          window.localStorage.setItem(key, JSON.stringify(newValue));
+    const getServerSnapshot = useCallback((): string | null => null, []);
+
+    const rawValue = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
+    let parsedValue: T = initialValue;
+    if (rawValue !== null) {
+      try {
+        parsedValue = JSON.parse(rawValue) as T;
+      } catch {
+        parsedValue = initialValue;
+      }
+    }
+
+    const setValue = useCallback(
+      (value: T | ((val: T) => T)) => {
+        try {
+          const storage = getStorage();
+          if (!storage) return;
+          const currentRaw = storage.getItem(key);
+          let current: T = initialValueRef.current;
+          if (currentRaw !== null) {
+            try {
+              current = JSON.parse(currentRaw) as T;
+            } catch {
+              current = initialValueRef.current;
+            }
+          }
+          const nextValue = value instanceof Function ? value(current) : value;
+          storage.setItem(key, JSON.stringify(nextValue));
+          window.dispatchEvent(new CustomEvent(STORAGE_EVENT, { detail: { key } }));
+        } catch (error) {
+          console.warn(`Error setting storage key "${key}":`, error);
         }
-        return newValue;
-      });
-    } catch (error) {
-      console.warn(`Error setting localStorage key "${key}":`, error);
-    }
-  }, [key]);
+      },
+      [key]
+    );
 
-  return [storedValue, setValue];
+    return [parsedValue, setValue];
+  };
 }
+
+export const useLocalStorage = createStorageHook(() =>
+  typeof window !== "undefined" ? window.localStorage : null
+);
+
+export const useSessionStorage = createStorageHook(() =>
+  typeof window !== "undefined" ? window.sessionStorage : null
+);

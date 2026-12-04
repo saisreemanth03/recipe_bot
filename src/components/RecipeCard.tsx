@@ -5,20 +5,19 @@ import Link from "next/link";
 import { Clock, BarChart, ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { Recipe } from "@/data/recipes";
+import { getLocalizedRecipeTitle } from "@/lib/localizeRecipe";
+import SaveRecipeButton from "@/components/SaveRecipeButton";
+import RecipeImage from "@/components/RecipeImage";
 
 interface RecipeCardProps {
   recipe: Recipe;
+  regionId?: string;
 }
 
-export default function RecipeCard({ recipe }: RecipeCardProps) {
-  const isVeg =
-    !recipe.title.toLowerCase().match(/(chicken|egg|fish|mutton|meat|prawn|fry piece|kodi|mamsam|chepala|royyala|keema|gosht|pepperoni|sausage|bacon|pork|beef|lamb|seafood|crab)/i) &&
-    !recipe.description.toLowerCase().match(/(chicken|egg|fish|mutton|meat|prawn|kodi|mamsam|chepala|royyala|keema|gosht|pepperoni|sausage|lamb|seafood)/i) &&
-    !recipe.ingredients.some(ing =>
-      ing.name.toLowerCase().match(/(chicken|egg|fish|mutton|meat|prawn|kodi|mamsam|chepala|royyala|keema|gosht|pepperoni|sausage|bacon|pork|beef|lamb|seafood|crab)/i)
-    );
-
-  const totalTime = parseInt(recipe.prepTime) + parseInt(recipe.cookTime);
+export default function RecipeCard({ recipe, regionId }: RecipeCardProps) {
+  const isVeg = recipe.isVeg;
+  const totalTime = recipe.prepMinutes + recipe.cookMinutes;
+  const displayTitle = getLocalizedRecipeTitle(recipe, regionId);
 
   return (
     <motion.div
@@ -42,11 +41,15 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
           </span>
         </div>
 
-        <img
+        <div className="absolute top-3 right-3 z-10">
+          <SaveRecipeButton recipeId={recipe.id} recipeTitle={displayTitle} />
+        </div>
+
+        <RecipeImage
           src={recipe.heroImage}
-          alt={recipe.title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-          loading="lazy"
+          alt={displayTitle}
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
         />
         {/* Vignette Gradient Overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60" />
@@ -60,7 +63,7 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
         </span>
         <Link href={`/recipe/${recipe.id}`} className="block group-hover:text-rose-500 transition-colors">
           <h4 className="text-md font-bold text-neutral-800 dark:text-neutral-100 leading-snug line-clamp-2 mb-2">
-            {recipe.title}
+            {displayTitle}
           </h4>
         </Link>
         <p className="text-xs text-neutral-500 dark:text-neutral-400 line-clamp-2 mb-4 leading-relaxed flex-1">

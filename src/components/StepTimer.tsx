@@ -4,32 +4,36 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Play, Pause, RotateCcw, Check, Clock } from "lucide-react";
 
 interface StepTimerProps {
-  durationSeconds: number; // Duration of this step in seconds
-  onComplete?: () => void; // Trigger when timer completes
+  durationSeconds: number;
+  onComplete?: () => void;
 }
 
 export default function StepTimer({ durationSeconds, onComplete }: StepTimerProps) {
   const [timeLeft, setTimeLeft] = useState(durationSeconds);
   const [isActive, setIsActive] = useState(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const remainingRef = useRef(durationSeconds);
+  const onCompleteRef = useRef(onComplete);
 
-  // Sound generator using Web Audio API (cross-browser compatible synthesizer chime)
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
   const playWebAudioChime = useCallback(() => {
     try {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioContextClass =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioContextClass) return;
       const ctx = new AudioContextClass();
 
-      // Create oscillator and gain node for clean chime envelope
       const osc = ctx.createOscillator();
       const gainNode = ctx.createGain();
 
       osc.type = "sine";
-      // Arpeggiate between C5 (523.25 Hz) and E5 (659.25 Hz) for a pleasant notification chime
       osc.frequency.setValueAtTime(523.25, ctx.currentTime);
       osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.12);
 
-      // Volume envelope: fade out smoothly
       gainNode.gain.setValueAtTime(0.4, ctx.currentTime);
       gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
 
@@ -44,52 +48,62 @@ export default function StepTimer({ durationSeconds, onComplete }: StepTimerProp
   }, []);
 
   useEffect(() => {
-    if (isActive && timeLeft > 0) {
-      timerRef.current = setInterval(() => {
-        setTimeLeft((prev) => {
-          if (prev <= 1) {
-            setIsActive(false);
-            if (timerRef.current) clearInterval(timerRef.current);
-            playWebAudioChime();
-            if (onComplete) onComplete();
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    } else {
+    if (!isActive) {
       if (timerRef.current) {
         clearInterval(timerRef.current);
+        timerRef.current = null;
       }
+      return;
     }
 
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [isActive, timeLeft, playWebAudioChime, onComplete]);
+    timerRef.current = setInterval(() => {
+      remainingRef.current -= 1;
+      if (remainingRef.current <= 0) {
+        remainingRef.current = 0;
+        setTimeLeft(0);
+        setIsActive(false);
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+        playWebAudioChime();
+        onCompleteRef.current?.();
+      } else {
+        setTimeLeft(remainingRef.current);
+      }
+    }, 1000);
 
-  // Reset the timer state
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [isActive, playWebAudioChime]);
+
   const handleReset = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsActive(false);
+    remainingRef.current = durationSeconds;
     setTimeLeft(durationSeconds);
   };
 
-  // Toggle active state
   const handleToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setIsActive(!isActive);
+    if (!isActive && remainingRef.current <= 0) {
+      remainingRef.current = durationSeconds;
+      setTimeLeft(durationSeconds);
+    }
+    setIsActive((prev) => !prev);
   };
 
-  // Formatting helpers
   const formatTime = (secs: number) => {
     const mins = Math.floor(secs / 60);
     const remainingSecs = secs % 60;
     return `${mins.toString().padStart(2, "0")}:${remainingSecs.toString().padStart(2, "0")}`;
   };
 
-  const percentage = (timeLeft / durationSeconds) * 100;
-  // Circular progress SVG values
+  const percentage = durationSeconds > 0 ? (timeLeft / durationSeconds) * 100 : 0;
   const radius = 24;
   const stroke = 3;
   const normalizedRadius = radius - stroke * 2;
@@ -108,7 +122,6 @@ export default function StepTimer({ durationSeconds, onComplete }: StepTimerProp
           : "border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900/50 dark:text-neutral-300"
       }`}
     >
-      {/* Mini Progress Circle */}
       <div className="relative flex h-8 w-8 items-center justify-center">
         {isFinished ? (
           <div className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white animate-pulse">
@@ -116,7 +129,7 @@ export default function StepTimer({ durationSeconds, onComplete }: StepTimerProp
           </div>
         ) : (
           <>
-            <svg className="h-8 w-8 -rotate-90">
+            <svg className="h-8 w-8 -rotate-90" viewBox="0 0 48 48">
               <circle
                 stroke="currentColor"
                 strokeWidth={stroke}
@@ -129,7 +142,7 @@ export default function StepTimer({ durationSeconds, onComplete }: StepTimerProp
               <circle
                 stroke="currentColor"
                 strokeWidth={stroke}
-                strokeDasharray={circumference + " " + circumference}
+                strokeDasharray={`${circumference} ${circumference}`}
                 style={{ strokeDashoffset }}
                 strokeLinecap="round"
                 fill="transparent"
@@ -144,15 +157,14 @@ export default function StepTimer({ durationSeconds, onComplete }: StepTimerProp
         )}
       </div>
 
-      {/* Timer Text */}
       <span className="font-mono text-sm font-bold tracking-tight">
         {formatTime(timeLeft)}
       </span>
 
-      {/* Timer Controls */}
       {!isFinished && (
         <div className="flex items-center space-x-1 border-l border-neutral-200 dark:border-neutral-700 pl-2">
           <button
+            type="button"
             onClick={handleToggle}
             className={`rounded-lg p-1.5 transition-colors ${
               isActive
@@ -164,6 +176,7 @@ export default function StepTimer({ durationSeconds, onComplete }: StepTimerProp
             {isActive ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
           </button>
           <button
+            type="button"
             onClick={handleReset}
             className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 transition-colors"
             aria-label="Reset timer"

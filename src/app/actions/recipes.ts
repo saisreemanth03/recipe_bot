@@ -9,8 +9,6 @@ export async function getRecipesAction(
   isVeg: boolean = false
 ): Promise<Recipe[]> {
   try {
-    // Simulating slight network latency for premium skeleton loading experience!
-    await new Promise((resolve) => setTimeout(resolve, 300));
     return searchRecipes(query, category, cookingTime, isVeg);
   } catch (error) {
     console.error("Error in getRecipesAction:", error);
@@ -20,9 +18,7 @@ export async function getRecipesAction(
 
 export async function getRecipeByIdAction(id: string): Promise<Recipe | null> {
   try {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    const recipe = getRecipeById(id);
-    return recipe || null;
+    return getRecipeById(id) || null;
   } catch (error) {
     console.error("Error in getRecipeByIdAction:", error);
     return null;

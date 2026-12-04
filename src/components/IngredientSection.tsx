@@ -3,50 +3,56 @@
 import React, { useState } from "react";
 import { Check, ShoppingCart, ShoppingBag, ExternalLink } from "lucide-react";
 import { Ingredient } from "@/data/recipes";
+import { useSessionStorage } from "@/hooks/useLocalStorage";
 import QuickCommerceModal from "./QuickCommerceModal";
 
 interface IngredientSectionProps {
+  recipeId: string;
   recipeTitle: string;
   ingredients: Ingredient[];
   baseServings: number;
 }
 
-export default function IngredientSection({ recipeTitle, ingredients, baseServings }: IngredientSectionProps) {
+export default function IngredientSection({
+  recipeId,
+  recipeTitle,
+  ingredients,
+  baseServings,
+}: IngredientSectionProps) {
   const [multiplier, setMultiplier] = useState<1 | 2 | 4>(1);
-  const [checkedIngredients, setCheckedIngredients] = useState<Record<string, boolean>>({});
+  const [checkedIngredients, setCheckedIngredients] = useSessionStorage<Record<string, boolean>>(
+    `recipe_ingredients_${recipeId}`,
+    {}
+  );
   const [isShopModalOpen, setIsShopModalOpen] = useState(false);
 
-  // Toggle checklist items
   const handleToggleCheck = (name: string) => {
     setCheckedIngredients((prev) => ({
       ...prev,
-      [name]: !prev[name]
+      [name]: !prev[name],
     }));
   };
 
-  // Format quantities cleanly (remove trailing .0 decimals, handles nulls)
   const formatQuantity = (amount: number | null) => {
     if (amount === null) return "";
     const scaled = amount * multiplier;
     return scaled.toFixed(1).replace(/\.0$/, "");
   };
 
-  // Individual shop handlers
-  const handleSingleShop = (provider: "blinkit" | "zepto" | "instamart", itemName: string) => {
+  const handleSingleShop = (provider: "blinkit" | "zepto" | "instamart", query: string) => {
     let url = "";
     if (provider === "blinkit") {
-      url = `https://blinkit.com/s/?q=${encodeURIComponent(itemName)}`;
+      url = `https://blinkit.com/s/?q=${encodeURIComponent(query)}`;
     } else if (provider === "zepto") {
-      url = `https://www.zeptonow.com/search?query=${encodeURIComponent(itemName)}`;
+      url = `https://www.zeptonow.com/search?query=${encodeURIComponent(query)}`;
     } else if (provider === "instamart") {
-      url = `https://www.swiggy.com/instamart/search?query=${encodeURIComponent(itemName)}`;
+      url = `https://www.swiggy.com/instamart/search?query=${encodeURIComponent(query)}`;
     }
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
   return (
     <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-100 dark:border-neutral-800 p-6 shadow-sm">
-      {/* Servings Multiplier Section */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-neutral-100 dark:border-neutral-800 pb-5 mb-5 gap-4">
         <div>
           <h3 className="text-lg font-bold text-neutral-800 dark:text-neutral-100 flex items-center">
@@ -59,11 +65,11 @@ export default function IngredientSection({ recipeTitle, ingredients, baseServin
           </p>
         </div>
 
-        {/* 1x, 2x, 4x serving toggles */}
         <div className="flex items-center space-x-1.5 bg-neutral-100 dark:bg-neutral-800 p-1 rounded-xl w-fit">
           {([1, 2, 4] as const).map((m) => (
             <button
               key={m}
+              type="button"
               onClick={() => setMultiplier(m)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 multiplier === m
@@ -77,10 +83,10 @@ export default function IngredientSection({ recipeTitle, ingredients, baseServin
         </div>
       </div>
 
-      {/* Ingredient Items List */}
       <div className="space-y-3 mb-6">
         {ingredients.map((ing) => {
           const isChecked = !!checkedIngredients[ing.name];
+          const shopTerm = ing.searchQuery || ing.name;
           return (
             <div
               key={ing.name}
@@ -90,7 +96,6 @@ export default function IngredientSection({ recipeTitle, ingredients, baseServin
                   : "border-neutral-100 dark:border-neutral-800 hover:bg-neutral-50/50 dark:hover:bg-neutral-800/30"
               }`}
             >
-              {/* Checkbox and Label */}
               <label className="flex items-center space-x-3 cursor-pointer select-none flex-1">
                 <div className="relative flex items-center justify-center">
                   <input
@@ -120,7 +125,7 @@ export default function IngredientSection({ recipeTitle, ingredients, baseServin
                   >
                     {ing.name}
                   </span>
-                  {ing.amount && (
+                  {ing.amount !== null && (
                     <span
                       className={`text-xs font-mono font-bold ml-1 bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded-full ${
                         isChecked
@@ -134,26 +139,28 @@ export default function IngredientSection({ recipeTitle, ingredients, baseServin
                 </div>
               </label>
 
-              {/* Quick Buy Individual Actions */}
               <div className="flex items-center space-x-1 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity pl-2">
                 <button
-                  onClick={() => handleSingleShop("blinkit", ing.name)}
+                  type="button"
+                  onClick={() => handleSingleShop("blinkit", shopTerm)}
                   className="px-2 py-1 text-[10px] font-bold rounded bg-[#F7EC13] text-[#1c1c1c] hover:opacity-90 active:scale-95 transition-all shadow-sm"
-                  title={`Buy ${ing.name} on Blinkit`}
+                  title={`Buy ${shopTerm} on Blinkit`}
                 >
                   Blinkit
                 </button>
                 <button
-                  onClick={() => handleSingleShop("zepto", ing.name)}
+                  type="button"
+                  onClick={() => handleSingleShop("zepto", shopTerm)}
                   className="px-2 py-1 text-[10px] font-bold rounded bg-[#5c218a] text-white hover:opacity-90 active:scale-95 transition-all shadow-sm"
-                  title={`Buy ${ing.name} on Zepto`}
+                  title={`Buy ${shopTerm} on Zepto`}
                 >
                   Zepto
                 </button>
                 <button
-                  onClick={() => handleSingleShop("instamart", ing.name)}
+                  type="button"
+                  onClick={() => handleSingleShop("instamart", shopTerm)}
                   className="px-2 py-1 text-[10px] font-bold rounded bg-[#FC8019] text-white hover:opacity-90 active:scale-95 transition-all shadow-sm"
-                  title={`Buy ${ing.name} on Swiggy Instamart`}
+                  title={`Buy ${shopTerm} on Swiggy Instamart`}
                 >
                   Swiggy
                 </button>
@@ -163,8 +170,8 @@ export default function IngredientSection({ recipeTitle, ingredients, baseServin
         })}
       </div>
 
-      {/* Buy Missing Ingredients Master CTA */}
       <button
+        type="button"
         onClick={() => setIsShopModalOpen(true)}
         className="w-full flex items-center justify-center space-x-2 py-3.5 bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 active:scale-[0.99] text-white font-bold rounded-2xl shadow-md transition-all group"
       >
@@ -173,12 +180,13 @@ export default function IngredientSection({ recipeTitle, ingredients, baseServin
         <ExternalLink className="h-4 w-4 opacity-75" />
       </button>
 
-      {/* Shop Modal */}
       <QuickCommerceModal
         isOpen={isShopModalOpen}
         onClose={() => setIsShopModalOpen(false)}
         ingredients={ingredients}
         recipeTitle={recipeTitle}
+        checkedIngredients={checkedIngredients}
+        multiplier={multiplier}
       />
     </div>
   );

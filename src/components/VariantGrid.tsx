@@ -5,29 +5,48 @@ import Link from "next/link";
 import { ArrowRight, Sparkles, ChefHat } from "lucide-react";
 import { motion } from "framer-motion";
 import { Recipe } from "@/data/recipes";
+import { getRegionalProfile } from "@/data/regionalProfiles";
+import { getLocalizedRecipeTitle } from "@/lib/localizeRecipe";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
+import RecipeImage from "@/components/RecipeImage";
+
+const DEFAULT_LOCATION = { city: "Hyderabad", locality: "Hitech City" };
 
 interface VariantGridProps {
   variants: Recipe[];
   title?: string;
   currentRecipeId?: string;
+  regionId?: string;
 }
 
-// Key highlights representing what makes each variant unique!
 const VARIANT_HIGHLIGHTS: Record<string, string> = {
-  "hyderabadi-dum-biryani": "Slow dum cooked, layered saffron rice, rich spicy gravy",
-  "andhra-fry-piece-biryani": "Fiery spiced fried chicken pieces topped on ghee rice",
-  "kolkata-chicken-biryani": "Subtle spices, rose water aroma, featuring boiled potato & egg",
-  "veg-dum-biryani": "Layered garden-fresh vegetables, paneer cubes, and fresh herbs",
-  "classic-masala-dosa": "Crispy fermented crepe, potato palya filling, garlic chutney spread",
-  "butter-chicken": "Rich tandoori grilled chicken, velvety sweet-spiced cream gravy",
-  "paneer-butter-masala": "Fresh paneer chunks in a creamy, sweet cashew-tomato gravy",
-  "paneer-tikka-kathi-roll": "Smoked paneer tikka, spicy green chutney wrapped in flaky paratha",
-  "egg-fried-rice": "High-heat stir fry, scrambled egg ribbons, toasted sesame aroma",
-  "tomato-garlic-pasta": "Blistered cherry tomatoes, olive oil base, fresh shredded basil",
-  "gajar-ka-halwa": "Carrot halwa reduced in whole milk, topped with roasted cashews"
+  "bangalore-rava-idli": "Steamed rava cakes with ghee tempering, served with spicy veg Sagu",
+  "idli-sambar-delight": "Cloud-soft fermented rice-urad idlis dipped in hotel-style drumstick sambar",
+  "crispy-ghee-podi-idli": "Tawa ghee-roasted bite-sized idlis crusted with spicy gunpowder",
+  "mysore-masala-dosa": "Crispy golden crepe with fiery red garlic kempu chutney and potato palya",
+  "classic-masala-dosa": "Crispy fermented crepe, potato palya filling, coconut chutney",
+  "classic-rava-upma": "Fluffy ghee-roasted semolina with mustard, cashews and lemon",
+  "hyderabadi-dum-biryani": "Slow dum cooked, layered saffron basmati rice, rich spiced chicken gravy",
+  "andhra-fry-piece-biryani": "Fiery spiced fried chicken pieces topped on aromatic ghee rice",
+  "gutti-vankaya-kura": "Small brinjals stuffed with roasted peanut, sesame and coconut paste",
+  "bendakaya-pulusu-okra": "Tender okra pieces simmered in tangy tamarind and jaggery broth",
+  "andhra-tomato-pappu": "Creamy toor dal and juicy tomatoes with sizzling desi ghee popu",
+  "mumbai-pav-bhaji": "Spiced butter-mashed mixed veggies on iron tawa with hot butter pav",
+  "delhi-chole-bhature": "Dark slow-cooked tea-infused chickpeas with balloon-puffed crispy bhature",
+  "butter-chicken": "Rich tandoori grilled chicken in velvety sweet-spiced tomato-butter cream gravy",
+  "paneer-butter-masala": "Fresh malai paneer cubes in creamy, sweet cashew-tomato gravy",
+  "south-indian-filter-coffee": "Strong dark chicory-coffee decoction frothed with whole milk in brass dabara"
 };
 
-export default function VariantGrid({ variants, title = "Explore Variants", currentRecipeId }: VariantGridProps) {
+export default function VariantGrid({ variants, title = "Explore Variants", currentRecipeId, regionId }: VariantGridProps) {
+  const [userLocation] = useLocalStorage("recipe_user_location", DEFAULT_LOCATION);
+  const resolvedRegionId =
+    regionId ??
+    getRegionalProfile(
+      userLocation?.city || DEFAULT_LOCATION.city,
+      userLocation?.locality || DEFAULT_LOCATION.locality
+    ).id;
+
   // Filter out current recipe if desired, but we can also display it with an "Active" badge
   if (variants.length === 0) return null;
 
@@ -45,7 +64,8 @@ export default function VariantGrid({ variants, title = "Explore Variants", curr
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {variants.map((v) => {
           const isCurrent = v.id === currentRecipeId;
-          const highlight = VARIANT_HIGHLIGHTS[v.id] || "AI-generated custom recipe cooking variant";
+          const displayTitle = getLocalizedRecipeTitle(v, resolvedRegionId);
+          const highlight = VARIANT_HIGHLIGHTS[v.id] || v.description || `${v.cuisine} authentic specialty`;
 
           return (
             <motion.div
@@ -59,10 +79,12 @@ export default function VariantGrid({ variants, title = "Explore Variants", curr
             >
               {/* Variant Image */}
               <div className="w-full sm:w-24 h-24 rounded-xl overflow-hidden shrink-0 relative">
-                <img
+                <RecipeImage
                   src={v.heroImage}
-                  alt={v.title}
-                  className="w-full h-full object-cover"
+                  alt={displayTitle}
+                  sizes="(max-width: 640px) 100vw, 96px"
+                  className="object-cover"
+                  compact
                 />
                 {isCurrent && (
                   <span className="absolute inset-0 bg-black/40 flex items-center justify-center text-[10px] font-bold text-white uppercase tracking-wider">
@@ -86,10 +108,10 @@ export default function VariantGrid({ variants, title = "Explore Variants", curr
                   </div>
 
                   <h4 className="text-sm font-bold text-neutral-800 dark:text-neutral-200 mt-1">
-                    {v.title}
+                    {displayTitle}
                   </h4>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1.5 leading-relaxed line-clamp-2 italic">
-                    "{highlight}"
+                    &ldquo;{highlight}&rdquo;
                   </p>
                 </div>
 
